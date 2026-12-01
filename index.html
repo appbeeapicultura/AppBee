@@ -1,55 +1,85 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>AppBee</title>
 <link rel="manifest" href="manifest.json"><meta name="theme-color" content="#F2A900"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <style>
 :root{--miel:#F2A900;--osc:#2B1D0E;--crema:#FFF8E7;--suave:#F2E3B8;--t2:#7A5C2E}
 *{box-sizing:border-box}
 body{margin:0;background:var(--crema);color:var(--osc);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 #app{max-width:480px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;min-height:100vh}
-h1{font-size:28px;margin:0}.m{color:var(--t2);font-size:15px;margin:0}
+h1{font-size:28px;margin:0}.m{color:var(--t2);font-size:15px;margin:0}label.m{margin-top:4px}
 .lg{display:flex;align-items:center;gap:12px}
 button{width:100%;min-height:76px;border-radius:22px;border:3px solid var(--miel);background:#fff;color:var(--osc);font:700 20px system-ui,sans-serif;text-align:left;padding:10px 20px;cursor:pointer}
-button:focus-visible{outline:4px solid var(--osc)}
+button:disabled{opacity:.5}
+button:focus-visible,input:focus-visible{outline:4px solid var(--osc)}
 .p{background:var(--miel);box-shadow:0 4px 0 #B87F00;text-align:center}
-.b0{width:auto;min-height:56px;background:none;border:0;font-size:17px;padding:0;color:var(--t2)}
-.ch{display:flex;gap:10px}.ch button{text-align:center;padding:8px;min-height:68px;border-color:var(--suave);background:var(--suave)}.ch button.on{background:var(--miel);border-color:var(--miel)}
-.cnt{display:flex;align-items:center;gap:8px;background:#fff;border-radius:22px;padding:8px 12px}
-.cnt span{flex:1;font-weight:700;font-size:18px}.cnt b{width:56px;text-align:center;font-size:26px}
-.cnt button{width:68px;min-height:68px;text-align:center;padding:0;font-size:32px}
-.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.k{background:var(--osc);color:var(--miel);border-radius:22px;padding:14px;text-align:center;font-size:32px;font-weight:700}.k small{display:block;font-size:13px;font-weight:400;color:var(--crema)}
-input{width:100%;min-height:76px;border-radius:22px;border:3px solid var(--suave);background:#fff;padding:0 20px;font:20px system-ui,sans-serif;color:var(--osc)}input:focus-visible{outline:4px solid var(--osc)}
+.b0{width:auto;min-height:56px;background:none;border:0;font-size:17px;padding:0 8px;color:var(--t2)}
+.sm{width:auto;min-height:56px;padding:0 16px;font-size:16px;text-align:center}
+input{width:100%;min-height:76px;border-radius:22px;border:3px solid var(--suave);background:#fff;padding:0 20px;font:20px system-ui,sans-serif;color:var(--osc)}
+.c{background:#fff;border-radius:22px;padding:8px 8px 8px 20px;min-height:76px;box-shadow:0 3px 0 var(--suave);display:flex;justify-content:space-between;align-items:center;font-size:19px;font-weight:700}
+.er{color:#B3261E;font-weight:700;margin:0}
+#map{height:42vh;min-height:260px;border-radius:22px;border:3px solid var(--suave)}
 </style></head><body><main id="app"></main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-const A=document.getElementById('app'),K='appbee';
-const load=()=>{try{return JSON.parse(localStorage.getItem(K))||{a:[]}}catch(e){return{a:[]}}};
-let db=load(),st={v:'a'};st.v=db.u?'a':'r';
-const save=()=>localStorage.setItem(K,JSON.stringify(db));
+const sb=supabase.createClient('https://feibgaztzjlvnlscwjxu.supabase.co','sb_publishable_yeUY91KA1Bh2OXaFv57Z-A_Z-xejD-L');
+const A=document.getElementById('app');
+let st={v:'login'},map=null,pm=null,data={a:[],h:[]};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-const ap=()=>db.a.find(x=>x.id===st.a),hv=()=>ap().h.find(x=>x.id===st.h),last=h=>h.i[h.i.length-1];
-const T=[['brood','Cuadros de cría',1],['honey','Cuadros de miel',1],['pollen','Cuadros de polen',.5],['bees','Cuadros con abejas',1],['varroa','Varroa (%)',1]];
-const chips=(k,o)=>'<div class="ch">'+o.map(x=>`<button data-a="set" data-k="${k}" data-v="${x}" class="${st.f[k]===x?'on':''}">${x}</button>`).join('')+'</div>';
+const msg=e=>({'Invalid login credentials':'Correo o contraseña incorrectos','User already registered':'Ese correo ya está registrado'}[e.message]||e.message);
+const $=id=>document.getElementById(id);
+const showErr=t=>{const e=$('er');if(e)e.textContent=t};
+const ico=L=>L.divIcon({className:'',html:'<img src="icon.svg" width="44" height="44" alt="">',iconSize:[44,44],iconAnchor:[22,22]});
+const logo=s=>`<img src="icon.svg" width="${s}" height="${s}" alt="">`;
+async function loadA(){const r=await sb.from('apiaries').select('*').order('created_at');data.a=r.data||[]}
+async function openA(id){st.a=id;const r=await sb.from('hives').select('*').eq('apiary_id',id).order('pos');data.h=r.data||[];st.v='hives';draw()}
 function view(){
- if(st.v==='r')return `<div class="lg" style="margin-top:40px"><img src="icon.svg" width="72" height="72" alt=""><h1 style="font-size:36px">AppBee</h1></div><p class="m">Tu cuaderno de campo para cuidar las abejas.</p><label class="m" for="nm">Tu nombre</label><input id="nm" autocomplete="name" placeholder="Por ejemplo, Marta"><button class="p" data-a="rg">Empezar</button><p class="m">Tus datos se guardan solo en este móvil.</p>`;
- if(st.v==='a')return `<div class="lg"><img src="icon.svg" width="56" height="56" alt=""><h1>AppBee</h1></div><p class="m">Hola, ${esc(db.u)}. ¿Qué colmenar visitas hoy?</p>`+db.a.map(x=>`<button data-a="oa" data-id="${x.id}">${esc(x.n)}<br><span class="m">${x.h.length} colmenas</span></button>`).join('')+`<button class="p" data-a="aa">Añadir colmenar</button>`;
- if(st.v==='h')return `<button class="b0" data-a="bk">‹ Colmenares</button><h1>${esc(ap().n)}</h1>`+ap().h.map(h=>`<button data-a="oh" data-id="${h.id}">${esc(h.n)}<br><span class="m">${last(h)?'Última inspección: '+last(h).d:'Sin inspecciones'}</span></button>`).join('')+`<button class="p" data-a="ah">Añadir colmena</button>`;
- if(st.v==='d'){const h=hv(),l=last(h);return `<button class="b0" data-a="bk">‹ Colmenas</button><h1>${esc(h.n)}</h1>`+(l?`<div class="g"><div class="k">${l.brood}<small>Cuadros de cría</small></div><div class="k">${l.honey}<small>Cuadros de miel</small></div><div class="k">${l.pollen}<small>Cuadros de polen</small></div><div class="k">${l.bees}<small>Cuadros con abejas</small></div></div><p class="m">Reina: ${l.queen||'sin dato'} · Espacio libre: ${l.space||'sin dato'} · Varroa: ${l.varroa} % · ${l.d}</p><p class="m">Meta para invernar: 4-5 de miel y 1,5-2 de polen</p>`:`<p class="m">Aún no hay inspecciones. Pulsa el botón para registrar la primera.</p>`)+`<button class="p" data-a="ni">Nueva inspección</button>`}
- return `<button class="b0" data-a="bk">‹ Cancelar</button><h1>Inspección</h1><p class="m">${esc(hv().n)}</p><b>Reina</b>${chips('queen',['Vista','Huevos','No'])}`+T.map(([k,l,s])=>`<div class="cnt"><span>${l}</span><button data-a="n" data-k="${k}" data-s="${-s}">−</button><b>${st.f[k]}</b><button data-a="n" data-k="${k}" data-s="${s}">+</button></div>`).join('')+`<b>Espacio libre</b>${chips('space',['Mucho','Poco','Nada'])}<button class="p" data-a="sv">Guardar inspección</button>`;
+ if(st.v==='login')return `<div class="lg" style="margin-top:30px">${logo(72)}<h1 style="font-size:36px">AppBee</h1></div><p class="m">Tu cuaderno de campo para cuidar las abejas.</p><label class="m" for="em">Correo electrónico</label><input id="em" type="email" inputmode="email" autocomplete="email"><label class="m" for="pw">Contraseña (mínimo 6 caracteres)</label><input id="pw" type="password" autocomplete="current-password"><p id="er" class="er" role="alert"></p><button class="p" data-a="in">Entrar</button><button data-a="up" style="text-align:center">Crear cuenta</button><p class="m">Tus datos se guardan en tu cuenta y los ves desde cualquier móvil.</p>`;
+ if(st.v==='map')return `<div class="lg">${logo(44)}<h1 style="flex:1">Tus colmenares</h1><button class="b0" data-a="out">Salir</button></div><div id="map"></div>`+(data.a.length?data.a.map(x=>`<button data-a="oa" data-id="${x.id}">${esc(x.name)}</button>`).join(''):`<p class="m">Aún no tienes colmenares. Añade el primero para verlo en el mapa.</p>`)+`<button class="p" data-a="aa">Añadir colmenar</button>`;
+ if(st.v==='add')return `<button class="b0" data-a="bk">‹ Cancelar</button><h1>Nuevo colmenar</h1><label class="m" for="nm">Nombre del colmenar</label><input id="nm" placeholder="Por ejemplo, Colmenar del Río"><label class="m" for="nc">Número de colmenas</label><input id="nc" type="number" inputmode="numeric" min="1" max="200"><p class="m">Toca el mapa para marcar dónde está</p><div id="map"></div><button data-a="gps">Usar mi ubicación</button><p id="er" class="er" role="alert"></p><button class="p" data-a="sv">Guardar colmenar</button>`;
+ const ap=data.a.find(x=>x.id===st.a);
+ return `<button class="b0" data-a="bk">‹ Colmenares</button><h1>${esc(ap.name)}</h1><p class="m">${data.h.length} colmenas</p>`+data.h.map(h=>`<div class="c"><span>${esc(h.name)}</span><button class="sm" data-a="rn" data-id="${h.id}">Renombrar</button></div>`).join('')+`<p class="m">Próximamente: esquema del colmenar e inspecciones.</p>`;
 }
-const draw=()=>{A.innerHTML=view();window.scrollTo(0,0)};
-A.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(d.a==='rg'){const n=document.getElementById('nm').value.trim();if(!n){alert('Escribe tu nombre');return}db.u=n;save();st.v='a'}
- else if(d.a==='oa'){st.a=d.id;st.v='h'}
- else if(d.a==='aa'){const n=prompt('Nombre del colmenar');if(n&&n.trim()){db.a.push({id:uid(),n:n.trim(),h:[]});save()}}
- else if(d.a==='ah'){const n=prompt('Nombre o número de la colmena');if(n&&n.trim()){ap().h.push({id:uid(),n:n.trim(),i:[]});save()}}
- else if(d.a==='oh'){st.h=d.id;st.v='d'}
- else if(d.a==='ni'){st.f={queen:'',space:'',brood:0,honey:0,pollen:0,bees:0,varroa:0};st.v='i'}
- else if(d.a==='set'){st.f[d.k]=d.v}
- else if(d.a==='n'){st.f[d.k]=Math.max(0,+(st.f[d.k]+parseFloat(d.s)).toFixed(1))}
- else if(d.a==='sv'){hv().i.push({...st.f,d:new Date().toLocaleDateString('es-ES')});save();st.v='d'}
- else if(d.a==='bk'){st.v={h:'a',d:'h',i:'d'}[st.v]}
+function tiles(){map=L.map('map').setView([40.2,-3.7],6);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(map)}
+function setPin(ll,z){st.pin=[ll.lat,ll.lng];if(pm)pm.setLatLng(ll);else pm=L.marker(ll,{icon:ico(L)}).addTo(map);if(z)map.setView(ll,z)}
+function draw(){
+ if(map){map.remove();map=null}pm=null;
+ A.innerHTML=view();window.scrollTo(0,0);
+ if(st.v==='map'){tiles();data.a.forEach(x=>L.marker([x.lat,x.lng],{icon:ico(L),title:x.name}).addTo(map).on('click',()=>openA(x.id)));if(data.a.length)map.fitBounds(L.latLngBounds(data.a.map(x=>[x.lat,x.lng])),{padding:[40,40],maxZoom:12})}
+ if(st.v==='add'){st.pin=null;tiles();map.on('click',e=>setPin(e.latlng))}
+}
+A.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,a=d.a;
+ if(a==='in'||a==='up'){const email=$('em').value.trim(),password=$('pw').value;
+  if(!email||!password)return showErr('Escribe tu correo y tu contraseña');
+  if(a==='up'&&password.length<6)return showErr('La contraseña debe tener al menos 6 caracteres');
+  b.disabled=true;showErr('');
+  const r=a==='in'?await sb.auth.signInWithPassword({email,password}):await sb.auth.signUp({email,password});
+  b.disabled=false;
+  if(r.error)return showErr(msg(r.error));
+  if(!r.data.session)return showErr('Cuenta creada. Si no puedes entrar, revisa tu correo para confirmarla.');
+  await loadA();st.v='map';draw();return}
+ if(a==='out'){await sb.auth.signOut();data={a:[],h:[]};st={v:'login'}}
+ else if(a==='oa'){openA(d.id);return}
+ else if(a==='aa'){st.v='add'}
+ else if(a==='bk'){st.v='map'}
+ else if(a==='gps'){navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>setPin({lat:p.coords.latitude,lng:p.coords.longitude},14),()=>showErr('No he podido obtener tu ubicación. Toca el mapa para marcarla.')):showErr('Tu móvil no permite usar la ubicación. Toca el mapa para marcarla.');return}
+ else if(a==='sv'){const name=$('nm').value.trim(),n=parseInt($('nc').value,10);
+  if(!name)return showErr('Escribe el nombre del colmenar');
+  if(!(n>=1&&n<=200))return showErr('Escribe cuántas colmenas tienes (de 1 a 200)');
+  if(!st.pin)return showErr('Toca el mapa para marcar dónde está el colmenar');
+  b.disabled=true;showErr('');
+  const r=await sb.from('apiaries').insert({name,lat:st.pin[0],lng:st.pin[1]}).select().single();
+  if(r.error){b.disabled=false;return showErr(msg(r.error))}
+  const r2=await sb.from('hives').insert(Array.from({length:n},(_,i)=>({apiary_id:r.data.id,name:'Colmena '+(i+1),pos:i+1})));
+  b.disabled=false;
+  if(r2.error)return showErr(msg(r2.error));
+  await loadA();openA(r.data.id);return}
+ else if(a==='rn'){const h=data.h.find(x=>x.id===d.id),n=prompt('Nuevo nombre de la colmena',h.name);
+  if(!n||!n.trim())return;
+  const r=await sb.from('hives').update({name:n.trim()}).eq('id',h.id);
+  if(r.error)return alert(msg(r.error));h.name=n.trim()}
  draw()});
-draw();
+(async()=>{const r=await sb.auth.getSession();if(r.data.session){await loadA();st.v='map'}draw()})();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
