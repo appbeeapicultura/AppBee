@@ -18,11 +18,12 @@ button:focus-visible{outline:4px solid var(--osc)}
 .cnt button{width:68px;min-height:68px;text-align:center;padding:0;font-size:32px}
 .g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .k{background:var(--osc);color:var(--miel);border-radius:22px;padding:14px;text-align:center;font-size:32px;font-weight:700}.k small{display:block;font-size:13px;font-weight:400;color:var(--crema)}
+input{width:100%;min-height:76px;border-radius:22px;border:3px solid var(--suave);background:#fff;padding:0 20px;font:20px system-ui,sans-serif;color:var(--osc)}input:focus-visible{outline:4px solid var(--osc)}
 </style></head><body><main id="app"></main>
 <script>
 const A=document.getElementById('app'),K='appbee';
 const load=()=>{try{return JSON.parse(localStorage.getItem(K))||{a:[]}}catch(e){return{a:[]}}};
-let db=load(),st={v:'a'};
+let db=load(),st={v:'a'};st.v=db.u?'a':'r';
 const save=()=>localStorage.setItem(K,JSON.stringify(db));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
@@ -30,14 +31,16 @@ const ap=()=>db.a.find(x=>x.id===st.a),hv=()=>ap().h.find(x=>x.id===st.h),last=h
 const T=[['brood','Cuadros de cría',1],['honey','Cuadros de miel',1],['pollen','Cuadros de polen',.5],['bees','Cuadros con abejas',1],['varroa','Varroa (%)',1]];
 const chips=(k,o)=>'<div class="ch">'+o.map(x=>`<button data-a="set" data-k="${k}" data-v="${x}" class="${st.f[k]===x?'on':''}">${x}</button>`).join('')+'</div>';
 function view(){
- if(st.v==='a')return `<div class="lg"><img src="icon.svg" width="56" height="56" alt=""><h1>AppBee</h1></div><p class="m">¿Qué colmenar visitas hoy?</p>`+db.a.map(x=>`<button data-a="oa" data-id="${x.id}">${esc(x.n)}<br><span class="m">${x.h.length} colmenas</span></button>`).join('')+`<button class="p" data-a="aa">Añadir colmenar</button>`;
+ if(st.v==='r')return `<div class="lg" style="margin-top:40px"><img src="icon.svg" width="72" height="72" alt=""><h1 style="font-size:36px">AppBee</h1></div><p class="m">Tu cuaderno de campo para cuidar las abejas.</p><label class="m" for="nm">Tu nombre</label><input id="nm" autocomplete="name" placeholder="Por ejemplo, Marta"><button class="p" data-a="rg">Empezar</button><p class="m">Tus datos se guardan solo en este móvil.</p>`;
+ if(st.v==='a')return `<div class="lg"><img src="icon.svg" width="56" height="56" alt=""><h1>AppBee</h1></div><p class="m">Hola, ${esc(db.u)}. ¿Qué colmenar visitas hoy?</p>`+db.a.map(x=>`<button data-a="oa" data-id="${x.id}">${esc(x.n)}<br><span class="m">${x.h.length} colmenas</span></button>`).join('')+`<button class="p" data-a="aa">Añadir colmenar</button>`;
  if(st.v==='h')return `<button class="b0" data-a="bk">‹ Colmenares</button><h1>${esc(ap().n)}</h1>`+ap().h.map(h=>`<button data-a="oh" data-id="${h.id}">${esc(h.n)}<br><span class="m">${last(h)?'Última inspección: '+last(h).d:'Sin inspecciones'}</span></button>`).join('')+`<button class="p" data-a="ah">Añadir colmena</button>`;
  if(st.v==='d'){const h=hv(),l=last(h);return `<button class="b0" data-a="bk">‹ Colmenas</button><h1>${esc(h.n)}</h1>`+(l?`<div class="g"><div class="k">${l.brood}<small>Cuadros de cría</small></div><div class="k">${l.honey}<small>Cuadros de miel</small></div><div class="k">${l.pollen}<small>Cuadros de polen</small></div><div class="k">${l.bees}<small>Cuadros con abejas</small></div></div><p class="m">Reina: ${l.queen||'sin dato'} · Espacio libre: ${l.space||'sin dato'} · Varroa: ${l.varroa} % · ${l.d}</p><p class="m">Meta para invernar: 4-5 de miel y 1,5-2 de polen</p>`:`<p class="m">Aún no hay inspecciones. Pulsa el botón para registrar la primera.</p>`)+`<button class="p" data-a="ni">Nueva inspección</button>`}
  return `<button class="b0" data-a="bk">‹ Cancelar</button><h1>Inspección</h1><p class="m">${esc(hv().n)}</p><b>Reina</b>${chips('queen',['Vista','Huevos','No'])}`+T.map(([k,l,s])=>`<div class="cnt"><span>${l}</span><button data-a="n" data-k="${k}" data-s="${-s}">−</button><b>${st.f[k]}</b><button data-a="n" data-k="${k}" data-s="${s}">+</button></div>`).join('')+`<b>Espacio libre</b>${chips('space',['Mucho','Poco','Nada'])}<button class="p" data-a="sv">Guardar inspección</button>`;
 }
 const draw=()=>{A.innerHTML=view();window.scrollTo(0,0)};
 A.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(d.a==='oa'){st.a=d.id;st.v='h'}
+ if(d.a==='rg'){const n=document.getElementById('nm').value.trim();if(!n){alert('Escribe tu nombre');return}db.u=n;save();st.v='a'}
+ else if(d.a==='oa'){st.a=d.id;st.v='h'}
  else if(d.a==='aa'){const n=prompt('Nombre del colmenar');if(n&&n.trim()){db.a.push({id:uid(),n:n.trim(),h:[]});save()}}
  else if(d.a==='ah'){const n=prompt('Nombre o número de la colmena');if(n&&n.trim()){ap().h.push({id:uid(),n:n.trim(),i:[]});save()}}
  else if(d.a==='oh'){st.h=d.id;st.v='d'}
