@@ -26,6 +26,13 @@ select{appearance:auto}input,select{width:100%;min-height:76px;border-radius:22p
 input,select,textarea{width:100%;min-height:68px;border-radius:18px;border:2px solid var(--suave);background:#fff;padding:10px 16px;font:19px system-ui,sans-serif;color:var(--osc)}
 textarea{min-height:80px;resize:vertical}
 label.m{display:block;margin:6px 0 0;font-size:16px}
+.wizard{background:#fff;border:2px solid var(--suave);border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:16px;min-height:42vh}
+.wizard h2{font-size:25px;margin:0}.wizard .answer{min-height:76px;text-align:center}
+.progress{height:10px;background:var(--suave);border-radius:99px;overflow:hidden}.progress>span{display:block;height:100%;background:var(--miel)}
+.template-row{background:#fff;border:2px solid var(--suave);border-radius:20px;padding:14px;display:flex;align-items:center;gap:12px}
+.field-option{display:flex;align-items:center;gap:12px;background:#fff;border:2px solid var(--suave);border-radius:18px;padding:12px;min-height:64px;font-size:18px}
+.field-option input{width:28px;min-height:28px;height:28px;accent-color:var(--miel)}
+.hint{background:#fff4d6;border-radius:16px;padding:14px;font-size:15px;line-height:1.45}
 .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:9px 14px;font-weight:800;font-size:15px;width:max-content}
 .good{background:#e2f3df;color:#236329}.warn{background:#fff0c2;color:#805600}.bad{background:#fbe0dc;color:#9c261d}.none{background:#ece9e2;color:#5b564b}
 .small{font-size:13px;color:var(--t2)}
@@ -38,6 +45,8 @@ label.m{display:block;margin:6px 0 0;font-size:16px}
 .hv{color:var(--osc)}.hv.c-g{background:#7BC96F;border-color:#2F7D32}.hv.c-o{background:#FFB74D;border-color:#C77700}.hv.c-r{background:#EF6B5F;border-color:#9C261D}.hv.c-n{background:#D9D3C7;border-color:#8C8577}
 .step{display:flex;align-items:center;gap:10px}.step b{min-width:40px;text-align:center;font-size:24px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{width:auto;min-height:68px;font-size:18px;padding:6px 16px;background:var(--suave);border-color:var(--suave)}
+.fo{text-align:left;min-height:68px;font-size:18px;background:#fff;border:3px solid var(--suave)}.fo.on{background:var(--miel);border-color:var(--miel)}
+.wizard .answer.p{box-shadow:none}
 </style></head><body><main id="app"></main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -45,7 +54,7 @@ label.m{display:block;margin:6px 0 0;font-size:16px}
 const sb=supabase.createClient('https://feibgaztzjlvnlscwjxu.supabase.co','sb_publishable_yeUY91KA1Bh2OXaFv57Z-A_Z-xejD-L');
 const A=document.getElementById('app'),INIT=6;
 const PROV=['Álava','Albacete','Alicante','Almería','Asturias','Ávila','Badajoz','Illes Balears','Barcelona','Burgos','Cáceres','Cádiz','Cantabria','Castellón','Ciudad Real','Córdoba','A Coruña','Cuenca','Girona','Granada','Guadalajara','Gipuzkoa','Huelva','Huesca','Jaén','León','Lleida','Lugo','Madrid','Málaga','Murcia','Navarra','Ourense','Palencia','Las Palmas','Pontevedra','La Rioja','Salamanca','Santa Cruz de Tenerife','Segovia','Sevilla','Soria','Tarragona','Teruel','Toledo','Valencia','Valladolid','Bizkaia','Zamora','Zaragoza','Ceuta','Melilla'];
-let st={v:'login',mode:'esq'},map=null,pm=null,drag=null,data={a:[],h:[],ins:[],ht:[],last:{},all:[],tasks:[]};
+let st={v:'login',mode:'esq'},map=null,pm=null,drag=null,data={a:[],h:[],ins:[],ht:[],last:{},all:[],tasks:[],templates:[]};
 const curA=()=>data.a.find(x=>x.id===st.a);
 const NC=()=>(curA()&&curA().grid_cols)||6;
 const NR=()=>Math.max((curA()&&curA().grid_rows)||6,Math.max(0,...data.h.map(h=>h.y||0))+1);
@@ -63,6 +72,31 @@ const ico=()=>L.divIcon({className:'',html:'<img src="icon.svg" width="44" heigh
 const logo=s=>`<img src="icon.svg" width="${s}" height="${s}" alt="">`;
 const rows=()=>NR();
 const VAROA=[['0','No hay'],['1','Hay poca'],['2','Hay lo habitual'],['5','Hay mucha']];
+const DEFAULT_FIELDS=[
+ {id:'queen_seen',label:'¿Has visto la reina?',type:'yesno',group:'Reina y cría'},
+ {id:'eggs',label:'¿Hay huevos?',type:'yesno',group:'Reina y cría'},
+ {id:'brood',label:'Cuadros de cría',type:'number',group:'Reina y cría'},
+ {id:'eggs_age',label:'Edad de los huevos',type:'select',options:['Recientes','Varios días'],group:'Reina y cría'},
+ {id:'honey',label:'¿Hay cuadros de miel?',type:'yesno',group:'Reservas y alimentación'},
+ {id:'pollen',label:'¿Hay cuadros de polen?',type:'yesno',group:'Reservas y alimentación'},
+ {id:'varroa',label:'Nivel de varroa',type:'select',options:['No hay','Hay poca','Hay lo habitual','Hay mucha'],group:'Sanidad'},
+ {id:'free_space',label:'¿Tiene espacio libre?',type:'yesno',group:'Estado general'},
+ {id:'feeding_done',label:'¿Has alimentado?',type:'yesno',group:'Reservas y alimentación'},
+ {id:'feed_type',label:'Tipo de alimento',type:'select',options:['Jarabe ligero (1:1)','Jarabe espeso (2:1)','Pasta o candy','Sustituto de polen','Otro'],group:'Reservas y alimentación'},
+ {id:'general_condition',label:'Estado general',type:'select',options:['Bueno','Regular','Malo'],group:'Estado general'},
+ {id:'notes',label:'Observaciones',type:'textarea',group:'Observaciones'}
+];
+const FIELD_GROUPS=['Reina y cría','Reservas y alimentación','Sanidad','Estado general','Observaciones'];
+const fieldById=id=>DEFAULT_FIELDS.find(f=>f.id===id);
+const templateFields=()=>Array.isArray(st.templateDraft)?st.templateDraft:[];
+const valForField=(f,v)=>{if(v===null||v===undefined||v==='')return '—';if(f.id==='varroa')return v;return String(v)};
+async function loadTemplates(){
+ const r=await sb.from('inspection_templates').select('*').order('name');
+ if(r.error){data.templates=[];st.templateError=r.error.message;return}
+ data.templates=r.data||[];st.templateError='';
+}
+const currentTemplate=()=>data.templates.find(t=>t.id===st.templateId);
+
 const vlabel=v=>v==null||v===''?'—':({0:'No hay',1:'Hay poca',2:'Hay lo habitual',5:'Hay mucha'}[Number(v)]||v+'%');
 const vopts=sel=>VAROA.map(([v,l])=>`<option value="${v}" ${sel!=null&&String(sel)===v?'selected':''}>${l}</option>`).join('');
 function fixPos(){const used=new Set(data.h.filter(h=>h.x!=null).map(h=>h.x+','+h.y)),ch=[];let i=0;data.h.forEach(h=>{if(h.x==null){while(used.has(i%NC()+','+Math.floor(i/NC())))i++;h.x=i%NC();h.y=Math.floor(i/NC());used.add(h.x+','+h.y);ch.push(h)}});return ch}
@@ -71,8 +105,153 @@ async function openA(id){st.a=id;const r=await sb.from('hives').select('*').eq('
 async function openHive(id,apid){if(apid&&apid!==st.a){st.a=apid;const r=await sb.from('hives').select('*').eq('apiary_id',apid).order('pos');data.h=r.data||[];fixPos();await loadLast()}st.hid=id;const [ir,tr]=await Promise.all([sb.from('inspections').select('*').eq('hive_id',id).order('created_at',{ascending:false}),sb.from('tasks').select('*').eq('hive_id',id).order('due_date')]);data.ins=ir.data||[];data.ht=tr.data||[];st.v='hive';draw()}
 function status(h,last){if(!last&&h.initial_varroa==null)return ['none','Sin datos'];const v=Number(last?.varroa ?? h.initial_varroa ?? 0),condition=String(last?.general_condition||'').toLowerCase();if(v>=5||condition.includes('mala')||condition.includes('grave'))return ['bad','Necesita atención'];if(v>=3||condition.includes('regular')||last?.free_space===false)return ['warn','Revisar pronto'];return ['good','Buen estado']}
 const listRows=()=>{const q=(st.q||'').toLowerCase(),f=st.f||'';return data.h.filter(h=>h.name.toLowerCase().includes(q)&&(!f||status(h,data.last[h.id])[0]===f)).map(h=>{const [s,l]=status(h,data.last[h.id]),li=data.last[h.id];return `<div class="c"><button class="b0" style="flex:1;text-align:left;font-size:19px;font-weight:700;color:var(--osc)" data-a="oh" data-id="${h.id}">${esc(h.name)}<br><span class="pill ${s}" style="font-size:12px;padding:3px 9px">● ${l}</span> <span class="small">${li?new Date(li.created_at).toLocaleDateString('es-ES'):'sin revisar'}</span></button><button class="sm" data-a="rn" data-id="${h.id}">Renombrar</button></div>`}).join('')||'<p class="m">No hay colmenas con ese filtro.</p>'};
+/* ===== AppBee 2.0: plantillas, revisión paso a paso y recuperar contraseña ===== */
+const EXTRA_FIELDS=[
+ {id:'x_swarm',label:'Riesgo de enjambrazón',type:'select',options:['Ninguno','Bajo','Alto','Celdas reales vistas'],group:'Reina y cría'},
+ {id:'x_queen_year',label:'Año de la reina',type:'number',group:'Reina y cría'},
+ {id:'x_feed_need',label:'¿Necesita alimentación?',type:'yesno',group:'Reservas y alimentación'},
+ {id:'x_supers',label:'Alzas colocadas',type:'number',group:'Reservas y alimentación'},
+ {id:'x_disease',label:'Enfermedades',type:'text',group:'Sanidad'},
+ {id:'x_pests',label:'Plagas',type:'text',group:'Sanidad'},
+ {id:'x_treatment',label:'Tratamiento aplicado',type:'text',group:'Sanidad'},
+ {id:'x_strength',label:'Fuerza de la colonia',type:'select',options:['Débil','Media','Fuerte'],group:'Estado general'},
+ {id:'x_frames',label:'Cuadros ocupados por abejas',type:'number',group:'Estado general'},
+ {id:'x_wax',label:'Estado de la cera',type:'select',options:['Buena','Hay que renovarla'],group:'Estado general'}
+];
+const ALL_FIELDS=DEFAULT_FIELDS.concat(EXTRA_FIELDS);
+const COLS=['queen_seen','eggs','brood','eggs_age','honey','pollen','varroa','free_space','feeding_done','feed_type','general_condition','notes'];
+const BOOLCOLS=['queen_seen','eggs','free_space','feeding_done'];
+const FULL_TEMPLATE={id:'full',name:'Revisión completa',fields:DEFAULT_FIELDS.map(f=>f.id)};
+const orderIds=ids=>ALL_FIELDS.filter(f=>ids.includes(f.id));
+const draftKey=()=>'appbee_draft_'+st.hid;
+const getDraft=()=>{try{return JSON.parse(localStorage.getItem(draftKey())||'null')}catch(e){return null}};
+const putDraft=()=>{try{if(st.rv)localStorage.setItem(draftKey(),JSON.stringify(st.rv))}catch(e){}};
+const delDraft=()=>{try{localStorage.removeItem(draftKey())}catch(e){}};
+const cond=f=>{const t={eggs_age:'eggs',feed_type:'feeding_done'}[f.id];return !t||!st.rv.fields.some(x=>x.id===t)||st.rv.vals[t]===true};
+const visFields=()=>st.rv.fields.filter(cond);
+const showVal=v=>v===true?'Sí':v===false?'No':(v===undefined||v===null||v===''?'—':String(v));
+const hiveName=()=>{const h=data.h.find(x=>x.id===st.hid);return h?h.name:''};
+const groupsHtml=(fields,render)=>FIELD_GROUPS.map(g=>{const l=fields.filter(f=>f.group===g);return l.length?`<h2 style="margin:10px 0 0;font-size:19px">${g}</h2>`+l.map(render).join(''):''}).join('');
+
+function viewNew(){
+ if(st.v==='forgot')return `<button class="b0" data-a="bk">‹ Volver</button><h1>Recuperar contraseña</h1><p class="m">Escribe el correo con el que te registraste. Te enviaremos un enlace para crear una contraseña nueva.</p><label class="m" for="em">Correo electrónico</label><input id="em" type="email" inputmode="email" autocomplete="email" value="${esc(st.fe||'')}"><p id="er" class="er" role="alert"></p><button class="p" data-a="sendReset">Enviarme el enlace</button>`;
+ if(st.v==='newPassword')return `<div class="lg" style="margin-top:30px">${logo(56)}<h1>Contraseña nueva</h1></div><p class="m">Elige tu nueva contraseña (mínimo 6 caracteres).</p><label class="m" for="pw">Contraseña nueva</label><input id="pw" type="password" autocomplete="new-password"><label class="m" for="pw2">Repite la contraseña</label><input id="pw2" type="password" autocomplete="new-password"><p id="er" class="er" role="alert"></p><button class="p" data-a="savePw">Guardar contraseña</button>`;
+ if(st.v==='templates'){
+  const err=st.templateError?`<p class="hint">Aún no se pueden cargar las plantillas. Comprueba que has ejecutado el SQL en Supabase.<br><span class="small">${esc(st.templateError)}</span></p>`:'';
+  return `<button class="b0" data-a="bk">‹ Volver</button><h1>Mis plantillas</h1><p class="m">Crea las revisiones que quieras (Invierno, Primavera, Varroa…) y úsalas en todos tus colmenares.</p>${err}`+
+  (data.templates.length?data.templates.map(t=>`<section class="panel"><strong style="font-size:21px">${esc(t.name)}</strong><span class="m">${(t.fields||[]).length} parámetros</span><div class="grid2"><button class="sm" data-a="tplEdit" data-id="${t.id}">Editar</button><button class="sm" data-a="tplDup" data-id="${t.id}">Duplicar</button></div><button class="sm" data-a="tplDel" data-id="${t.id}" style="border-color:#B3261E;color:#B3261E">Eliminar</button></section>`).join(''):'<p class="m">Todavía no tienes plantillas propias. Mientras tanto puedes usar «Revisión completa».</p>')+
+  `<button class="p" data-a="tplNew">+ Crear plantilla</button>`;
+ }
+ if(st.v==='templateEdit'){
+  const t=st.tpl;
+  return `<button class="b0" data-a="bk">‹ Cancelar</button><h1>${t.id?'Editar plantilla':'Nueva plantilla'}</h1><label class="m" for="tn">Nombre de la plantilla</label><input id="tn" placeholder="Ej. Invierno" value="${esc(t.name)}"><p class="m">Toca los parámetros que quieres medir (${t.fields.length} elegidos).</p>`+
+  groupsHtml(ALL_FIELDS,f=>`<button class="fo ${t.fields.includes(f.id)?'on':''}" data-a="tf" data-id="${f.id}">${t.fields.includes(f.id)?'✓ ':'+ '}${esc(f.label)}</button>`)+
+  `<p id="er" class="er" role="alert"></p><button class="p" data-a="tplSave">Guardar plantilla</button>`;
+ }
+ if(st.v==='reviewStart'){
+  const dr=getDraft();
+  return `<button class="b0" data-a="bk">‹ Volver</button><h1>Nueva revisión</h1><p class="m">${esc(hiveName())}</p>`+
+  (dr?`<button class="p" data-a="rvResume">Continuar revisión sin terminar</button>`:'')+
+  `<p class="m">¿Qué plantilla quieres usar?</p>`+
+  [FULL_TEMPLATE].concat(data.templates).map(t=>`<button data-a="rvStart" data-id="${t.id}">${esc(t.name)}<br><span class="m">${(t.fields||[]).length} parámetros</span></button>`).join('')+
+  `<button class="b0" data-a="templates" style="width:100%;text-align:center">Gestionar mis plantillas</button>`;
+ }
+ if(st.v==='reviewAdd'){
+  const rv=st.rv,free=ALL_FIELDS.filter(f=>!rv.fields.some(x=>x.id===f.id)),real=rv.tplId&&rv.tplId!=='full';
+  return `<button class="b0" data-a="bk">‹ Volver a la revisión</button><h1>Añadir parámetro</h1><p class="m">Solo se añade a esta revisión de ${esc(hiveName())}.</p>`+
+  (real?`<button class="fo ${rv.also?'on':''}" data-a="rvAlso">${rv.also?'✓ ':'+ '}Guardarlo también en la plantilla «${esc(rv.tplName)}»</button>`:'')+
+  (free.length?groupsHtml(free,f=>`<button data-a="rvAdd" data-id="${f.id}">${esc(f.label)}</button>`):'<p class="m">Ya tienes todos los parámetros de la lista.</p>')+
+  `<h2 style="margin:10px 0 0;font-size:19px">Otro parámetro</h2><input id="cn" placeholder="Escribe el nombre (solo esta revisión)"><p id="er" class="er" role="alert"></p><button data-a="rvAddCustom">Añadir este parámetro</button>`;
+ }
+ if(st.v==='reviewWizard'){
+  const rv=st.rv,vf=visFields(),tot=vf.length,i=Math.min(rv.i,tot);
+  const head=`<div class="progress"><span style="width:${Math.round(i/(tot+1)*100)}%"></span></div><p class="small">${esc(hiveName())} · ${esc(rv.tplName)} · paso ${i+1} de ${tot+1}</p>`;
+  const foot=(last)=>`<div class="grid2"><button class="sm" data-a="rvPrev" ${i===0?'disabled':''}>‹ Anterior</button>${last?'<span></span>':'<button class="sm" data-a="rvNext">Siguiente ›</button>'}</div><button class="b0" data-a="rvAddScreen" style="width:100%;text-align:center">+ Añadir parámetro</button><button class="b0" data-a="bk" style="width:100%;text-align:center">Salir (se guarda lo hecho)</button>`;
+  if(i>=tot){
+   return head+`<section class="wizard"><h2>Resumen</h2>${vf.map(f=>`<p class="m"><b>${esc(f.label)}:</b> ${esc(showVal(rv.vals[f.id]))}</p>`).join('')||'<p class="m">No hay parámetros en esta revisión.</p>'}<p id="er" class="er" role="alert"></p><button class="p" data-a="rvSave">Guardar revisión</button></section>`+foot(true);
+  }
+  const f=vf[i],v=rv.vals[f.id];let body='';
+  if(f.type==='yesno')body=`<div class="grid2"><button class="answer ${v===true?'p':''}" data-a="rvAns" data-i="1">SÍ</button><button class="answer ${v===false?'p':''}" data-a="rvAns" data-i="0">NO</button></div>`;
+  else if(f.type==='select')body=f.options.map((o,k)=>`<button class="answer ${v===o?'p':''}" data-a="rvAns" data-i="${k}">${esc(o)}</button>`).join('');
+  else if(f.type==='number')body=`<div class="step"><button class="sm" data-a="rvNum" data-d="-1" aria-label="Menos">−</button><b style="flex:1;font-size:44px">${v===undefined?'—':v}</b><button class="sm" data-a="rvNum" data-d="1" aria-label="Más">+</button></div>`;
+  else body=`<textarea id="rvt" placeholder="Escribe aquí">${esc(v||'')}</textarea>`;
+  return head+`<section class="wizard"><h2>${esc(f.label)}</h2>${body}</section>`+foot(false);
+ }
+ return null;
+}
+function readText(){if(st.v==='reviewWizard'&&st.rv&&$('rvt')){const f=visFields()[st.rv.i],t=$('rvt').value.trim();if(f){if(t)st.rv.vals[f.id]=t;else delete st.rv.vals[f.id]}}}
+async function newActions(a,d,b){
+ if(st.v==='templateEdit'&&$('tn'))st.tpl.name=$('tn').value;
+ readText();
+ if(a==='forgot'){st.fe=($('em')&&$('em').value)||'';st.v='forgot';draw();return true}
+ if(a==='sendReset'){const email=$('em').value.trim();st.fe=email;if(!email)return showErr('Escribe tu correo'),true;
+  b.disabled=true;showErr('');
+  const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+  b.disabled=false;
+  if(r.error)return showErr(msg(r.error)),true;
+  $('er').style.color='#236329';$('er').textContent='Listo. Si ese correo tiene cuenta, recibirás un enlace en unos minutos (mira también en spam).';return true}
+ if(a==='savePw'){const p1=$('pw').value,p2=$('pw2').value;
+  if(p1.length<6)return showErr('La contraseña debe tener al menos 6 caracteres'),true;
+  if(p1!==p2)return showErr('Las dos contraseñas no coinciden'),true;
+  b.disabled=true;const r=await sb.auth.updateUser({password:p1});b.disabled=false;
+  if(r.error)return showErr(msg(r.error)),true;
+  recoveryMode=false;try{history.replaceState(null,'',location.pathname)}catch(e){}
+  await loadA();await loadTemplates();st.v='map';draw();return true}
+ if(a==='templates'){st.v='templates';draw();return true}
+ if(a==='tplNew'){st.tpl={id:null,name:'',fields:[]};st.v='templateEdit';draw();return true}
+ if(a==='tplEdit'){const t=data.templates.find(x=>x.id===d.id);st.tpl={id:t.id,name:t.name,fields:[...(t.fields||[])]};st.v='templateEdit';draw();return true}
+ if(a==='tf'){const t=st.tpl,k=t.fields.indexOf(d.id);if(k>=0)t.fields.splice(k,1);else t.fields.push(d.id);const y=window.scrollY;draw();window.scrollTo(0,y);return true}
+ if(a==='tplSave'){const t=st.tpl,name=t.name.trim();
+  if(!name)return showErr('Escribe un nombre para la plantilla'),true;
+  if(!t.fields.length)return showErr('Elige al menos un parámetro'),true;
+  const fields=orderIds(t.fields).map(f=>f.id);b.disabled=true;let r;
+  if(t.id)r=await sb.from('inspection_templates').update({name,fields,updated_at:new Date().toISOString()}).eq('id',t.id);
+  else{const u=await sb.auth.getUser();r=await sb.from('inspection_templates').insert({user_id:u.data.user.id,name,fields})}
+  b.disabled=false;if(r.error)return showErr(msg(r.error)),true;
+  await loadTemplates();st.v='templates';draw();return true}
+ if(a==='tplDup'){const t=data.templates.find(x=>x.id===d.id),u=await sb.auth.getUser();
+  const r=await sb.from('inspection_templates').insert({user_id:u.data.user.id,name:t.name+' (copia)',fields:t.fields});
+  if(r.error){alert(msg(r.error));return true}await loadTemplates();draw();return true}
+ if(a==='tplDel'){const t=data.templates.find(x=>x.id===d.id);
+  if(!confirm('¿Eliminar la plantilla "'+t.name+'"? Las revisiones ya guardadas no cambian.'))return true;
+  const r=await sb.from('inspection_templates').delete().eq('id',t.id);
+  if(r.error){alert(msg(r.error));return true}await loadTemplates();draw();return true}
+ if(a==='startReview'){st.v='reviewStart';draw();return true}
+ if(a==='rvStart'){const t=d.id==='full'?FULL_TEMPLATE:data.templates.find(x=>x.id===d.id);
+  st.rv={tplId:t.id,tplName:t.name,fields:orderIds(t.fields||[]),vals:{},i:0,also:false};putDraft();st.v='reviewWizard';draw();return true}
+ if(a==='rvResume'){st.rv=getDraft();if(!st.rv)return true;st.v='reviewWizard';draw();return true}
+ if(a==='rvAns'){const f=visFields()[st.rv.i];st.rv.vals[f.id]=f.type==='yesno'?d.i==='1':f.options[Number(d.i)];st.rv.i++;putDraft();draw();return true}
+ if(a==='rvNum'){const f=visFields()[st.rv.i],max=f.id==='brood'?40:99,c=st.rv.vals[f.id]===undefined?0:Number(st.rv.vals[f.id]);st.rv.vals[f.id]=Math.min(max,Math.max(0,c+Number(d.d)));putDraft();draw();return true}
+ if(a==='rvNext'){st.rv.i++;putDraft();draw();return true}
+ if(a==='rvPrev'){st.rv.i=Math.max(0,st.rv.i-1);draw();return true}
+ if(a==='rvAddScreen'){putDraft();st.v='reviewAdd';draw();return true}
+ if(a==='rvAlso'){st.rv.also=!st.rv.also;draw();return true}
+ if(a==='rvAdd'||a==='rvAddCustom'){const rv=st.rv;let f;
+  if(a==='rvAdd')f=ALL_FIELDS.find(x=>x.id===d.id);
+  else{const n=($('cn').value||'').trim();if(!n)return showErr('Escribe el nombre del parámetro'),true;f={id:'c_'+n,label:n,type:'text',group:'Otros'}}
+  rv.fields.push(f);
+  if(a==='rvAdd'&&rv.also&&rv.tplId&&rv.tplId!=='full'){const t=data.templates.find(x=>x.id===rv.tplId);
+   if(t){const nf=orderIds([...(t.fields||[]),f.id]).map(x=>x.id),r=await sb.from('inspection_templates').update({fields:nf,updated_at:new Date().toISOString()}).eq('id',t.id);if(!r.error)t.fields=nf}}
+  rv.i=Math.max(0,visFields().findIndex(x=>x.id===f.id));putDraft();st.v='reviewWizard';draw();return true}
+ if(a==='rvSave'){const rv=st.rv,p={hive_id:st.hid,template_id:rv.tplId&&rv.tplId!=='full'?rv.tplId:null,template_name:rv.tplName,custom_values:{}};
+  visFields().forEach(f=>{const v=rv.vals[f.id];if(v===undefined||v==='')return;
+   if(COLS.includes(f.id)){
+    if(BOOLCOLS.includes(f.id))p[f.id]=v;
+    else if(f.id==='honey'||f.id==='pollen')p[f.id]=v===true?'Sí':'No';
+    else if(f.id==='brood')p[f.id]=String(v);
+    else if(f.id==='varroa')p[f.id]=Number(VAROA.find(x=>x[1]===v)[0]);
+    else p[f.id]=v;
+   }else p.custom_values[f.label]=v===true?'Sí':v===false?'No':String(v)});
+  b.disabled=true;const r=await sb.from('inspections').insert(p).select().single();b.disabled=false;
+  if(r.error)return showErr(msg(r.error)),true;
+  delDraft();st.rv=null;data.ins.unshift(r.data);data.last[st.hid]=r.data;st.v='after';draw();return true}
+ if(a==='bk'&&st.v==='reviewAdd'){st.v='reviewWizard';draw();return true}
+ if(a==='bk'&&st.v==='reviewWizard'){putDraft();st.v='hive';draw();return true}
+ return false;
+}
 function view(){
- if(st.v==='login')return `<div class="lg" style="margin-top:30px">${logo(72)}<h1 style="font-size:36px">AppBee</h1></div><p class="m">Tu cuaderno de campo para cuidar las abejas.</p><label class="m" for="em">Correo electrónico</label><input id="em" type="email" inputmode="email" autocomplete="email"><label class="m" for="pw">Contraseña</label><input id="pw" type="password" autocomplete="current-password"><p id="er" class="er" role="alert"></p><button class="p" data-a="in">Entrar</button><button data-a="reg" style="text-align:center">Crear cuenta</button><p class="small">Versión 1.5</p>`;
+ const nv=viewNew();if(nv!=null)return nv;
+ if(st.v==='login')return `<div class="lg" style="margin-top:30px">${logo(72)}<h1 style="font-size:36px">AppBee</h1></div><p class="m">Tu cuaderno de campo para cuidar las abejas.</p><label class="m" for="em">Correo electrónico</label><input id="em" type="email" inputmode="email" autocomplete="email"><label class="m" for="pw">Contraseña</label><input id="pw" type="password" autocomplete="current-password"><p id="er" class="er" role="alert"></p><button class="p" data-a="in">Entrar</button><button class="b0" data-a="forgot" style="width:100%;text-align:center">¿Has olvidado tu contraseña?</button><button data-a="reg" style="text-align:center">Crear cuenta</button><p class="small">Versión 2.0</p>`;
  if(st.v==='reg')return `<button class="b0" data-a="bk">‹ Volver</button><h1>Crear cuenta</h1><label class="m" for="rn">Tu nombre</label><input id="rn" autocomplete="name"><p class="m">¿Eres apicultor aficionado o profesional?</p><div class="ch"><button data-a="tp" data-v="Aficionado" class="${st.tipo==='Aficionado'?'on':''}">Aficionado</button><button data-a="tp" data-v="Profesional" class="${st.tipo==='Profesional'?'on':''}">Profesional</button></div><label class="m" for="rp">Provincia</label><select id="rp"><option value="">Elige tu provincia</option>${PROV.map(p=>`<option>${p}</option>`).join('')}</select><label class="m" for="em">Correo electrónico</label><input id="em" type="email" inputmode="email" autocomplete="email"><label class="m" for="pw">Contraseña (mínimo 6 caracteres)</label><input id="pw" type="password" autocomplete="new-password"><p id="er" class="er" role="alert"></p><button class="p" data-a="up">Crear cuenta</button>`;
  if(st.v==='map')return `<div class="lg">${logo(44)}<h1 style="flex:1">Tus colmenares</h1><button class="b0" data-a="out">Salir</button></div><div id="map"></div>`+(data.a.length?data.a.map(x=>`<button data-a="oa" data-id="${x.id}">${esc(x.name)}</button>`).join(''):`<p class="m">Aún no tienes colmenares. Añade el primero para verlo en el mapa.</p>`)+`<button class="p" data-a="aa">Añadir colmenar</button>`;
  if(st.v==='add')return `<button class="b0" data-a="bk">‹ Cancelar</button><h1>Nuevo colmenar</h1><label class="m" for="nm">Nombre del colmenar</label><input id="nm" placeholder="Por ejemplo, Colmenar del Río" value="${st.draft?esc(st.draft.name):''}"><label class="m" for="nc">Número de colmenas</label><input id="nc" type="number" inputmode="numeric" min="1" max="200" value="${st.draft?st.draft.n:''}"><p id="er" class="er" role="alert"></p><button class="p" data-a="nx">Siguiente</button>`;
@@ -81,21 +260,25 @@ function view(){
  if(st.v==='after')return `<h1>Revisión guardada</h1><p class="m">¿Quieres añadir alguna tarea para la próxima visita?</p><div class="chips">${['Revisar varroa','Comprobar la puesta','Añadir alimentación','Revisar las reservas','Realizar un tratamiento','Volver a inspeccionar'].map(t=>`<button data-a="pick" data-t="${t}">${t}</button>`).join('')}</div><label class="m" for="tt">Tarea</label><input id="tt"><label class="m" for="td">Fecha prevista</label><input id="td" type="date" value="${today()}"><p id="er" class="er" role="alert"></p><button class="p" data-a="addTask2">Añadir tarea</button><button data-a="done" style="text-align:center">No, terminar</button>`;
  if(st.v==='agenda'){const hv=t=>data.all.find(x=>x.id===t.hive_id)||{},nm=t=>{const h=hv(t),a=data.a.find(x=>x.id===h.apiary_id);return (a?esc(a.name):'')+' · '+esc(h.name||'')},row=t=>`<div class="c"><button class="b0" style="flex:1;text-align:left;font-size:17px;color:var(--osc)" data-a="oht" data-id="${t.hive_id}" data-ap="${hv(t).apiary_id||''}"><b>${esc(t.title)}</b><br><span class="m">${nm(t)} · ${t.due_date||'sin fecha'}</span></button><button class="sm" data-a="tg" data-id="${t.id}">${t.done?'Deshacer':'Hecha'}</button></div>`,p=data.tasks.filter(t=>!t.done),d=data.tasks.filter(t=>t.done);return `<h1>Agenda</h1>${p.length?p.map(row).join(''):'<p class="m">No tienes tareas pendientes.</p>'}<h2 style="margin:8px 0 0;font-size:19px">Realizadas</h2>${d.length?d.map(row).join(''):'<p class="m">Aún no has completado ninguna.</p>'}`}
  if(st.v==='mine')return `<h1>Mis colmenas</h1>`+(data.all.length?data.all.map(h=>{const a=data.a.find(x=>x.id===h.apiary_id);return `<button data-a="oht" data-id="${h.id}" data-ap="${h.apiary_id}">${esc(h.name)}<br><span class="m">${a?esc(a.name):''}</span></button>`}).join(''):'<p class="m">Aún no tienes colmenas.</p>');
- if(st.v==='perfil'){const u=st.user||{},m=u.user_metadata||{};return `<h1>Mi perfil</h1><section class="panel"><p style="margin:0"><b>${esc(m.name||'Sin nombre')}</b></p><p class="m">${esc(m.tipo||'')}</p><p class="m">${esc(u.email||'')}</p></section><button data-a="out" style="text-align:center">Cerrar sesión</button><p class="small">AppBee versión 1.5</p>`}
- if(st.v==='hive'){const h=data.h.find(x=>x.id===st.hid);if(!h)return `<button class="b0" data-a="bk">‹ Volver</button><p class="er">No encuentro esta colmena.</p>`;const last=data.ins[0],[cls,label]=status(h,last);return `<button class="b0" data-a="bk">‹ ${esc(ap.name)}</button><h1>${esc(h.name)}</h1><span class="pill ${cls}">● ${label}</span><section class="panel"><h2 style="margin:0;font-size:19px">Datos de la colmena</h2><p class="m">Reina: ${h.queen_marked?'marcada':'sin marcar'} ${h.queen_year?'· '+esc(h.queen_year):''}</p><p class="m">Tipo: ${esc(h.kind||'Sin indicar')} ${h.kind_year?'· '+esc(h.kind_year):''}</p><p class="m">Varroa inicial: ${h.initial_varroa==null?'Sin indicar':vlabel(h.initial_varroa)} · Alimentación inicial: ${h.initial_fed?'Sí':'No'}</p><p class="m">${esc(h.notes||'Sin notas iniciales')}</p><button class="sm" data-a="editHive">Editar datos</button></section><h2 style="margin:4px 0">Nueva revisión</h2><section class="panel"><div class="grid2"><div><label class="m" for="queen">¿Has visto la reina?</label><select id="queen"><option value="">No indicado</option><option value="true">Sí</option><option value="false">No</option></select></div><div><label class="m" for="eggs">¿Hay huevos?</label><select id="eggs"><option value="">No indicado</option><option value="true">Sí</option><option value="false">No</option></select></div><div><label class="m" for="brood">Cuadros de cría</label><input id="brood" type="number" inputmode="numeric" min="0" max="40" placeholder="Ej. 5"></div><div><label class="m" for="eggs_age">Edad de huevos</label><select id="eggs_age"><option value="">No indicado</option><option>Recientes</option><option>Varios días</option></select></div><div><label class="m" for="honey">¿Hay cuadros de miel?</label><select id="honey"><option value="">No indicado</option><option>Sí</option><option>No</option></select></div><div><label class="m" for="pollen">¿Hay cuadros de polen?</label><select id="pollen"><option value="">No indicado</option><option>Sí</option><option>No</option></select></div><div><label class="m" for="varroa">Varroa</label><select id="varroa"><option value="">No indicado</option>${vopts()}</select></div><div><label class="m" for="free_space">Espacio libre</label><select id="free_space"><option value="">No indicado</option><option value="true">Sí</option><option value="false">No</option></select></div><div><label class="m" for="feeding_done">¿Alimentación?</label><select id="feeding_done"><option value="false">No</option><option value="true">Sí</option></select></div><div><label class="m" for="feed_type">Tipo de alimento</label><select id="feed_type"><option value="">No indicado</option><option>Jarabe ligero (1:1)</option><option>Jarabe espeso (2:1)</option><option>Pasta o candy</option><option>Sustituto de polen</option><option>Otro</option></select></div><div><label class="m" for="general_condition">Estado general</label><select id="general_condition"><option value="">No indicado</option><option>Bueno</option><option>Regular</option><option>Malo</option></select></div></div><label class="m" for="notes">Observaciones</label><textarea id="notes" placeholder="Anota lo que has observado…"></textarea><p id="er" class="er" role="alert"></p><button class="p" data-a="saveInspection">Guardar revisión</button></section><h2 style="margin:4px 0">Tareas de esta colmena</h2><section class="panel">${data.ht.length?data.ht.map(t=>`<div class="c"><span>${esc(t.title)}<br><span class="m">${t.due_date||'sin fecha'} · ${t.done?'Hecha':'Pendiente'}</span></span><button class="sm" data-a="tg" data-id="${t.id}">${t.done?'Deshacer':'Hecha'}</button></div>`).join(''):'<p class="m">Sin tareas.</p>'}<label class="m" for="tt">Nueva tarea</label><input id="tt" placeholder="Ej. Revisar varroa"><label class="m" for="td">Fecha prevista</label><input id="td" type="date" value="${today()}"><button class="sm" data-a="addTask">Añadir tarea</button></section><h2 style="margin:4px 0">Historial de revisiones</h2>${data.ins.length?data.ins.map(i=>`<section class="panel"><strong>${new Date(i.created_at).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'})}</strong><p class="m">Reina: ${i.queen_seen===true?'Sí':i.queen_seen===false?'No':'—'} · Huevos: ${i.eggs===true?'Sí':i.eggs===false?'No':'—'}</p><p class="m">Cría: ${/^\d+$/.test(i.brood||'')?esc(i.brood)+' cuadros':esc(i.brood||'—')} · Miel: ${esc(i.honey||'—')} · Polen: ${esc(i.pollen||'—')}</p><p class="m">Varroa: ${vlabel(i.varroa)} · Estado: ${esc(i.general_condition||'—')}</p><p class="m">${esc(i.notes||'Sin observaciones')}</p></section>`).join(''):'<p class="m">Todavía no hay revisiones guardadas.</p>'}`}
+ if(st.v==='perfil'){const u=st.user||{},m=u.user_metadata||{};return `<h1>Mi perfil</h1><section class="panel"><p style="margin:0"><b>${esc(m.name||'Sin nombre')}</b></p><p class="m">${esc(m.tipo||'')}</p><p class="m">${esc(u.email||'')}</p></section><button data-a="out" style="text-align:center">Cerrar sesión</button><p class="small">AppBee versión 2.0</p>`}
+ if(st.v==='hive'){const h=data.h.find(x=>x.id===st.hid);if(!h)return `<button class="b0" data-a="bk">‹ Volver</button><p class="er">No encuentro esta colmena.</p>`;const last=data.ins[0],[cls,label]=status(h,last);return `<button class="b0" data-a="bk">‹ ${esc(ap.name)}</button><h1>${esc(h.name)}</h1><span class="pill ${cls}">● ${label}</span><section class="panel"><h2 style="margin:0;font-size:19px">Datos de la colmena</h2><p class="m">Reina: ${h.queen_marked?'marcada':'sin marcar'} ${h.queen_year?'· '+esc(h.queen_year):''}</p><p class="m">Tipo: ${esc(h.kind||'Sin indicar')} ${h.kind_year?'· '+esc(h.kind_year):''}</p><p class="m">Varroa inicial: ${h.initial_varroa==null?'Sin indicar':vlabel(h.initial_varroa)} · Alimentación inicial: ${h.initial_fed?'Sí':'No'}</p><p class="m">${esc(h.notes||'Sin notas iniciales')}</p><button class="sm" data-a="editHive">Editar datos</button></section><h2 style="margin:4px 0">Revisiones</h2><button class="p" data-a="startReview">+ Iniciar revisión</button><h2 style="margin:4px 0">Tareas de esta colmena</h2><section class="panel">${data.ht.length?data.ht.map(t=>`<div class="c"><span>${esc(t.title)}<br><span class="m">${t.due_date||'sin fecha'} · ${t.done?'Hecha':'Pendiente'}</span></span><button class="sm" data-a="tg" data-id="${t.id}">${t.done?'Deshacer':'Hecha'}</button></div>`).join(''):'<p class="m">Sin tareas.</p>'}<label class="m" for="tt">Nueva tarea</label><input id="tt" placeholder="Ej. Revisar varroa"><label class="m" for="td">Fecha prevista</label><input id="td" type="date" value="${today()}"><button class="sm" data-a="addTask">Añadir tarea</button></section><h2 style="margin:4px 0">Historial de revisiones</h2>${data.ins.length?data.ins.map(i=>`<section class="panel"><strong>${new Date(i.created_at).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'})}</strong><p class="small">${esc(i.template_name||"Revisión anterior")}</p><p class="m">Reina: ${i.queen_seen===true?'Sí':i.queen_seen===false?'No':'—'} · Huevos: ${i.eggs===true?'Sí':i.eggs===false?'No':'—'}</p><p class="m">Cría: ${/^\d+$/.test(i.brood||'')?esc(i.brood)+' cuadros':esc(i.brood||'—')} · Miel: ${esc(i.honey||'—')} · Polen: ${esc(i.pollen||'—')}</p><p class="m">Varroa: ${vlabel(i.varroa)} · Estado: ${esc(i.general_condition||'—')}</p><p class="m">${esc(i.notes||'Sin observaciones')}</p>${i.custom_values&&Object.keys(i.custom_values).length?`<p class="m"><b>Otros parámetros:</b> ${esc(Object.entries(i.custom_values).map(([k,v])=>k+": "+(v??"—")).join(" · "))}</p>`:""}</section>`).join(''):'<p class="m">Todavía no hay revisiones guardadas.</p>'}`}
 if(st.v==='editHive'){const h=data.h.find(x=>x.id===st.hid);return `<button class="b0" data-a="bk">‹ Volver</button><h1>Editar colmena</h1><section class="panel"><label class="m" for="hn">Nombre</label><input id="hn" value="${esc(h.name)}"><div class="grid2"><div><label class="m" for="queen_marked">Reina marcada</label><select id="queen_marked"><option value="false" ${!h.queen_marked?'selected':''}>No</option><option value="true" ${h.queen_marked?'selected':''}>Sí</option></select></div><div><label class="m" for="queen_year">Año de reina</label><input id="queen_year" type="number" value="${h.queen_year||''}"></div><div><label class="m" for="kind">Tipo</label><input id="kind" value="${esc(h.kind||'')}"></div><div><label class="m" for="kind_year">Año del tipo</label><input id="kind_year" type="number" value="${h.kind_year||''}"></div><div><label class="m" for="initial_varroa">Varroa inicial</label><select id="initial_varroa"><option value="">Sin indicar</option>${vopts(h.initial_varroa)}</select></div><div><label class="m" for="initial_fed">Alimentación inicial</label><select id="initial_fed"><option value="false" ${!h.initial_fed?'selected':''}>No</option><option value="true" ${h.initial_fed?'selected':''}>Sí</option></select></div></div><label class="m" for="hnotes">Notas</label><textarea id="hnotes">${esc(h.notes||'')}</textarea><p id="er" class="er"></p><button class="p" data-a="saveHive">Guardar cambios</button><button data-a="delHive" style="text-align:center;border-color:#B3261E;color:#B3261E">Eliminar colmena</button></section>`}
  const tabs=`<div class="ch"><button data-a="mode" data-v="esq" class="${st.mode==='esq'?'on':''}">Esquema</button><button data-a="mode" data-v="list" class="${st.mode==='list'?'on':''}">Listado</button></div>`;
  const cn={good:0,warn:0,bad:0,none:0};data.h.forEach(h=>cn[status(h,data.last[h.id])[0]]++);
  const sum=`<div style="display:flex;gap:6px;flex-wrap:wrap"><span class="pill good">${cn.good} bien</span><span class="pill warn">${cn.warn} revisar</span><span class="pill bad">${cn.bad} atención</span><span class="pill none">${cn.none} sin datos</span></div>`;
  const lst=`<h2 style="margin:8px 0 0;font-size:21px">Listado de colmenas</h2><input id="q" type="search" placeholder="Buscar colmena por nombre o número" value="${esc(st.q||'')}"><select id="fq" aria-label="Filtrar por estado"><option value="">Todos los estados</option>${[['good','Buen estado'],['warn','Revisar pronto'],['bad','Necesita atención'],['none','Sin datos']].map(([k,l])=>`<option value="${k}" ${st.f===k?'selected':''}>${l}</option>`).join('')}</select><div id="hl" style="display:flex;flex-direction:column;gap:12px">${listRows()}</div>`;
  let body;{const R=rows(),C=NC(),stp=(k,l,v)=>`<div class="step"><span class="m" style="flex:1">${l}</span><button class="sm" data-a="gs" data-k="${k}" data-d="-1" aria-label="Menos ${l}">−</button><b>${v}</b><button class="sm" data-a="gs" data-k="${k}" data-d="1" aria-label="Más ${l}">+</button></div>`;body=`<section class="panel">${stp('c','Columnas',C)}${stp('r','Filas',R)}</section><p class="m">Arrastra las colmenas para colocarlas como las tienes en el campo. Toca una para abrirla.</p><p class="small">Gris: sin datos · Verde: bien · Naranja: revisar pronto · Rojo: necesita atención</p><div class="scr"><div id="grid" style="width:max(100%,${C*76}px);aspect-ratio:${C}/${R};background-size:${100/C}% ${100/R}%">`+data.h.map(h=>`<button class="hv ${cls[status(h,data.last[h.id])[0]]}" data-id="${h.id}" aria-label="${esc(h.name)}" style="left:${h.x*100/C}%;top:${h.y*100/R}%;width:calc(${100/C}% - 6px);height:calc(${100/R}% - 6px)">${esc(h.name.replace(/^Colmena\s*/,''))}</button>`).join('')+`</div></div>`}
- return `<button class="b0" data-a="bk">‹ Colmenares</button><h1>${esc(ap.name)}</h1><p class="m">${data.h.length} colmenas</p>${sum}<button class="p" data-a="ah">+ Añadir colmena</button>${body}${lst}<button data-a="delApiary" style="text-align:center;border-color:#B3261E;color:#B3261E">Eliminar colmenar</button>`;
+ return `<button class="b0" data-a="bk">‹ Colmenares</button><h1>${esc(ap.name)}</h1><p class="m">${data.h.length} colmenas</p>${sum}<button class="p" data-a="ah">+ Añadir colmena</button><button data-a="templates">Mis plantillas de revisión</button>${body}${lst}<button data-a="delApiary" style="text-align:center;border-color:#B3261E;color:#B3261E">Eliminar colmenar</button>`;
 }
 function tiles(){map=L.map('map').setView([40.2,-3.7],6);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(map)}
 function setPin(ll,z){st.pin=[ll.lat,ll.lng];if(pm)pm.setLatLng(ll);else pm=L.marker(ll,{icon:ico()}).addTo(map);if(z)map.setView(ll,z)}
+let recoveryMode=false;
+sb.auth.onAuthStateChange((event,session)=>{
+ if(event==='PASSWORD_RECOVERY'){recoveryMode=true;st.v='newPassword';draw()}
+});
 function draw(){
  if(map){map.remove();map=null}pm=null;
- A.innerHTML=view();if(!['login','reg','add','loc'].includes(st.v))A.insertAdjacentHTML('beforeend',navHtml());window.scrollTo(0,0);
+ A.innerHTML=view();if(!['login','reg','forgot','newPassword','add','loc','templateEdit','reviewStart','reviewWizard','reviewAdd'].includes(st.v))A.insertAdjacentHTML('beforeend',navHtml());window.scrollTo(0,0);
  if(st.v==='map'){tiles();data.a.forEach(x=>L.marker([x.lat,x.lng],{icon:ico(),title:x.name}).addTo(map).on('click',()=>openA(x.id)));if(data.a.length)map.fitBounds(L.latLngBounds(data.a.map(x=>[x.lat,x.lng])),{padding:[40,40],maxZoom:12})}
  if(st.v==='loc'){st.pin=null;tiles();map.on('click',e=>setPin(e.latlng))}
 }
@@ -103,6 +286,7 @@ A.addEventListener('input',e=>{if(e.target.id==='q'){st.q=e.target.value;$('hl')
 A.addEventListener('change',e=>{if(e.target.id==='fq'){st.f=e.target.value;$('hl').innerHTML=listRows()}});
 A.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,a=d.a;if(!a)return;
  if(a==='tp'){st.tipo=d.v;document.querySelectorAll('[data-a=tp]').forEach(x=>x.classList.toggle('on',x.dataset.v===d.v));return}
+ if(await newActions(a,d,b))return;
  if(a==='in'||a==='up'){let opts;
   if(a==='up'){const name=$('rn').value.trim(),provincia=$('rp').value;
    if(!name)return showErr('Escribe tu nombre');
@@ -117,12 +301,12 @@ A.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)re
   b.disabled=false;
   if(r.error)return showErr(msg(r.error));
   if(!r.data.session)return showErr('Cuenta creada. Si no puedes entrar, revisa tu correo para confirmarla.');
-  await loadA();st.v='map';draw();return}
- if(a==='out'){await sb.auth.signOut();data={a:[],h:[],ins:[],ht:[],last:{},all:[],tasks:[]};st={v:'login',mode:'esq'}}
+  await loadA();await loadTemplates();st.v='map';draw();return}
+ if(a==='out'){await sb.auth.signOut();data={a:[],h:[],ins:[],ht:[],last:{},all:[],tasks:[],templates:[]};st={v:'login',mode:'esq'}}
  else if(a==='reg'){st.tipo=null;st.v='reg'}
  else if(a==='oa'){openA(d.id);return}
  else if(a==='aa'){st.draft=null;st.v='add'}
- else if(a==='bk'){st.v={reg:'login',loc:'add',hive:'hives',editHive:'hive',hives:'map',add:'map'}[st.v]||'map'}
+ else if(a==='bk'){st.v={reg:'login',forgot:'login',loc:'add',hive:'hives',editHive:'hive',hives:'map',add:'map',templates:'hives',templateEdit:'templates',reviewStart:'hive',reviewWizard:'hive',newPassword:'login'}[st.v]||'map'}
  else if(a==='mode'){st.mode=d.v}
  else if(a==='nx'){const name=$('nm').value.trim(),n=parseInt($('nc').value,10);
   if(!name)return showErr('Escribe el nombre del colmenar');
@@ -183,6 +367,10 @@ A.addEventListener('pointerup',async e=>{if(!drag)return;const d=drag;drag=null;
  if(o){o.x=h.x;o.y=h.y;upd.push(o)}
  h.x=c;h.y=w;upd.push(h);draw();
  for(const u of upd){const r=await sb.from('hives').update({x:u.x,y:u.y}).eq('id',u.id);if(r.error){alert(msg(r.error));break}}});
-(async()=>{const r=await sb.auth.getSession();if(r.data.session){await loadA();st.v='map'}draw()})();
+(async()=>{const r=await sb.auth.getSession();
+ const hash=new URLSearchParams(location.hash.slice(1));
+ if(hash.get('type')==='recovery'||recoveryMode){recoveryMode=true;st.v='newPassword';}
+ else if(r.data.session){await loadA();await loadTemplates();st.v='map'}
+ draw()})();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
