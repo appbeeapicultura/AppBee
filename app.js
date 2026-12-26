@@ -570,157 +570,52 @@ const fieldNames = [
 
   // GUARDAR REVISIÓN EN SUPABASE
 
-  function getInspectionData() {
-    const queenValue = $("queen_seen").value;
-    const feedingValue = $("feeding_done").value;
+function getInspectionData() {
+  const booleanValue = id => {
+    const value = $(id).value;
+    return value === "" ? null : value === "true";
+  };
 
-    return {
-      user_id: currentUser.id,
-      hive_id: $("hive-select").value,
+  const textValue = id => {
+    return $(id).value.trim() || null;
+  };
 
-      queen_seen: queenValue === ""
-        ? null
-        : queenValue === "true",
+  return {
+    user_id: currentUser.id,
+    hive_id: $("hive-select").value,
 
-      eggs: $("eggs").value.trim() || null,
-      brood: $("brood").value.trim() || null,
-      eggs_age: $("eggs_age").value.trim() || null,
-      honey: $("honey").value.trim() || null,
-      pollen: $("pollen").value.trim() || null,
-      varroa: $("varroa").value.trim() || null,
-      free_space: $("free_space").value.trim() || null,
+    queen_seen: booleanValue("queen_seen"),
 
-      feeding_done: feedingValue === ""
-        ? null
-        : feedingValue === "true",
+    queen_painted: booleanValue("queen_painted"),
+    queen_paint_color: textValue("queen_paint_color"),
+    queen_new: booleanValue("queen_new"),
+    queen_replaced: booleanValue("queen_replaced"),
+    queen_previous_paint_color: textValue("queen_previous_paint_color"),
+    queen_origin: textValue("queen_origin"),
 
-      feed_type: $("feed_type").value.trim() || null,
-      general_condition: $("general_condition").value.trim() || null,
-      notes: $("notes").value.trim() || null,
+    eggs: textValue("eggs"),
+    brood: textValue("brood"),
+    eggs_age: textValue("eggs_age"),
+    honey: textValue("honey"),
+    pollen: textValue("pollen"),
+    varroa: textValue("varroa"),
+    free_space: textValue("free_space"),
 
-      custom_values: {
-        levels: currentLevels || {},
-        quantities: currentQuantities || {},
-        transcript: $("transcript").value.trim() || null,
-        source: "groq-ai"
-      }
-    };
-  }
+    feeding_done: booleanValue("feeding_done"),
 
-  async function saveInspection() {
-    const button = $("save-inspection-btn");
+    feed_type: textValue("feed_type"),
+    general_condition: textValue("general_condition"),
+    notes: textValue("notes"),
 
-    if (!currentUser) {
-      message($("save-message"), "Debes iniciar sesión para guardar una revisión.", true);
-      return;
+    custom_values: {
+      levels: currentLevels || {},
+      quantities: currentQuantities || {},
+      transcript: $("transcript").value.trim() || null,
+      source: "groq-ai"
     }
+  };
+}
 
-    const hiveId = $("hive-select").value;
-
-    if (!hiveId) {
-      message($("save-message"), "Selecciona una colmena antes de guardar la revisión.", true);
-      return;
-    }
-
-    const inspectionData = getInspectionData();
-
-    button.disabled = true;
-    message($("save-message"), "Guardando revisión…");
-
-    try {
-      const { data, error } = await supabaseClient
-        .from("inspections")
-        .insert(inspectionData)
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      message($("save-message"), "¡Revisión guardada correctamente!");
-
-      await loadInspectionHistory(hiveId);
-
-    } catch (error) {
-      console.error("Error guardando revisión:", error);
-      message(
-        $("save-message"),
-        "No se ha podido guardar la revisión: " + error.message,
-        true
-      );
-    } finally {
-      button.disabled = false;
-    }
-  }
-
-  $("save-inspection-btn").addEventListener("click", saveInspection);
-
-  // HISTORIAL DE REVISIONES
-
-  async function loadInspectionHistory(hiveId) {
-    const host = $("inspection-history");
-    host.textContent = "Cargando historial…";
-
-    const { data, error } = await supabaseClient
-      .from("inspections")
-      .select("id,created_at,queen_seen,eggs,brood,eggs_age,honey,pollen,varroa,free_space,feeding_done,feed_type,general_condition,notes,custom_values")
-      .eq("hive_id", hiveId)
-      .order("created_at", { ascending: false });
-
-    if (error) {
-      host.textContent = "No se ha podido cargar el historial: " + error.message;
-      return;
-    }
-
-    host.innerHTML = "";
-
-    if (!data || !data.length) {
-      host.textContent = "Esta colmena todavía no tiene revisiones guardadas.";
-      return;
-    }
-
-    data.forEach(inspection => {
-      const card = document.createElement("div");
-      card.className = "panel";
-
-      const date = inspection.created_at
-        ? new Date(inspection.created_at).toLocaleString("es-ES")
-        : "Fecha no disponible";
-
-      const heading = document.createElement("h4");
-      heading.textContent = "Revisión · " + date;
-      card.appendChild(heading);
-
-      const details = [
-        ["Reina vista", inspection.queen_seen === null ? "Sin indicar" : inspection.queen_seen ? "Sí" : "No"],
-        ["Huevos / puesta", inspection.eggs],
-        ["Cría", inspection.brood],
-        ["Edad de los huevos", inspection.eggs_age],
-        ["Miel", inspection.honey],
-        ["Polen", inspection.pollen],
-        ["Varroa", inspection.varroa],
-        ["Espacio libre", inspection.free_space],
-        ["Alimentación", inspection.feeding_done === null ? "Sin indicar" : inspection.feeding_done ? "Sí" : "No"],
-        ["Tipo de alimento", inspection.feed_type],
-        ["Estado general", inspection.general_condition],
-        ["Observaciones", inspection.notes],
-        ["Niveles registrados", JSON.stringify(inspection.custom_values?.levels || {})],
-        ["Cantidades registradas", JSON.stringify(inspection.custom_values?.quantities || {})]
-      ];
-
-      details.forEach(([label, value]) => {
-        if (value === null || value === undefined || value === "") return;
-
-        const paragraph = document.createElement("p");
-        const strong = document.createElement("strong");
-        strong.textContent = label + ": ";
-        paragraph.appendChild(strong);
-        paragraph.appendChild(document.createTextNode(String(value)));
-        card.appendChild(paragraph);
-      });
-
-      host.appendChild(card);
-    });
-  }
 
   // INICIO DE SESIÓN Y REGISTRO
 
