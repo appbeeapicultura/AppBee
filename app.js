@@ -26,11 +26,27 @@
   const authView = $("auth-view");
   const appView = $("app-view");
 
-  const fieldNames = [
-    "queen_seen", "eggs", "brood", "eggs_age", "honey",
-    "pollen", "varroa", "free_space", "feeding_done",
-    "feed_type", "general_condition", "notes"
-  ];
+ 
+const fieldNames = [
+  "queen_seen",
+  "queen_painted",
+  "queen_paint_color",
+  "queen_new",
+  "queen_replaced",
+  "queen_previous_paint_color",
+  "queen_origin",
+  "eggs",
+  "brood",
+  "eggs_age",
+  "honey",
+  "pollen",
+  "varroa",
+  "free_space",
+  "feeding_done",
+  "feed_type",
+  "general_condition",
+  "notes"
+];
 
   function message(el, text, error = false) {
     if (!el) return;
@@ -524,7 +540,13 @@
       let changed = 0;
       for (const [key, value] of Object.entries(result)) {
         if (!allowed.has(key) || value === null || value === undefined || value === "") continue;
-        if (key === "queen_seen" || key === "feeding_done") {
+        if (
+  key === "queen_seen" ||
+  key === "queen_painted" ||
+  key === "queen_new" ||
+  key === "queen_replaced" ||
+  key === "feeding_done"
+) {
           if (typeof value === "boolean") setField(key, String(value));
           else if (value === "true" || value === "false") setField(key, value);
           else continue;
