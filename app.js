@@ -202,7 +202,7 @@
     status.textContent = "Comprobando conexión con Groq…";
     status.classList.remove("error");
     try {
-      const { data, error } = await supabaseClient.functions.invoke("appbee-ai--", { body: { action: "health" } });
+      const { data, error } = await supabaseClient.functions.invoke("appbee-ai", { body: { action: "health" } });
       if (error) throw error;
       if (!data?.success || !data?.chat_model_available || !data?.transcription_model_available) {
         throw new Error(data?.error || "La función está desplegada, pero no se han validado todos los modelos.");
@@ -210,7 +210,7 @@
       status.textContent = "IA conectada · transcripción e interpretación disponibles.";
     } catch (error) {
       console.error("Comprobación de IA:", error);
-      status.textContent = "IA sin conexión: " + (error.message || "comprueba el despliegue de appbee-ai-- y el secreto GROQ_API_KEY.");
+      status.textContent = "IA sin conexión: " + (error.message || "comprueba el despliegue de appbee-ai y el secreto GROQ_API_KEY.");
       status.classList.add("error");
     }
   }
@@ -316,7 +316,7 @@
       const extension = blob.type.includes("mp4") ? "m4a" : "webm";
       form.append("action", "transcribe");
       form.append("audio", blob, `appbee-${Date.now()}.${extension}`);
-      const { data, error } = await supabaseClient.functions.invoke("appbee-ai--", { body: form });
+      const { data, error } = await supabaseClient.functions.invoke("appbee-ai", { body: form });
       if (error) throw error;
       if (!data?.success || !data?.transcription) throw new Error(data?.error || "La IA no ha devuelto ninguna transcripción.");
       // Detecta y confirma el cambio de colmena antes de añadir este audio,
@@ -509,7 +509,7 @@
     message($("interpret-message"), "La IA está analizando la revisión…");
     try {
       const selectedHive = hives.find(hive => hive.id === hiveId);
-      const { data, error } = await supabaseClient.functions.invoke("appbee-ai--", {
+      const { data, error } = await supabaseClient.functions.invoke("appbee-ai", {
         body: {
           action: "interpret",
           transcript: originalText,
