@@ -1,0 +1,5 @@
+.env
+.env.*
+.supabase/
+.DS_Store
+Thumbs.db
