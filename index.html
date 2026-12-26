@@ -227,13 +227,69 @@
           <!-- CAMPOS DE LA REVISIÓN -->
           <div class="inspection-fields">
 
-            <label for="queen_seen">¿Has visto la reina?</label>
-            <select id="queen_seen">
-              <option value="">Sin indicar</option>
-              <option value="true">Sí</option>
-              <option value="false">No</option>
-            </select>
+           
+<label for="queen_seen">¿Has visto la reina?</label>
+<select id="queen_seen">
+  <option value="">Sin indicar</option>
+  <option value="true">Sí</option>
+  <option value="false">No</option>
+</select>
 
+<div class="queen-section">
+  <h3>Seguimiento de la reina</h3>
+
+  <label for="queen_painted">¿Está pintada?</label>
+  <select id="queen_painted">
+    <option value="">Sin indicar</option>
+    <option value="true">Sí</option>
+    <option value="false">No</option>
+  </select>
+
+  <label for="queen_paint_color">Color de la reina actual</label>
+  <select id="queen_paint_color">
+    <option value="">Sin indicar</option>
+    <option value="blanco">Blanco</option>
+    <option value="amarillo">Amarillo</option>
+    <option value="rojo">Rojo</option>
+    <option value="verde">Verde</option>
+    <option value="azul">Azul</option>
+    <option value="otro">Otro / no identificado</option>
+  </select>
+
+  <label for="queen_new">¿Es una reina nueva?</label>
+  <select id="queen_new">
+    <option value="">Sin indicar</option>
+    <option value="true">Sí</option>
+    <option value="false">No</option>
+  </select>
+
+  <label for="queen_replaced">¿Ha sustituido a la reina anterior?</label>
+  <select id="queen_replaced">
+    <option value="">Sin indicar</option>
+    <option value="true">Sí</option>
+    <option value="false">No</option>
+  </select>
+
+  <label for="queen_previous_paint_color">Color de la reina anterior</label>
+  <select id="queen_previous_paint_color">
+    <option value="">Sin indicar</option>
+    <option value="blanco">Blanco</option>
+    <option value="amarillo">Amarillo</option>
+    <option value="rojo">Rojo</option>
+    <option value="verde">Verde</option>
+    <option value="azul">Azul</option>
+    <option value="sin pintar">Sin pintar</option>
+    <option value="otro">Otro / no identificado</option>
+  </select>
+
+  <label for="queen_origin">Origen de la reina nueva</label>
+  <select id="queen_origin">
+    <option value="">Sin indicar</option>
+    <option value="nacida en la colmena">Nacida en la colmena</option>
+    <option value="introducida">Introducida</option>
+    <option value="desconocido">Desconocido</option>
+  </select>
+</div>
 
             <label for="eggs">Huevos / puesta</label>
             <textarea id="eggs" rows="2"
