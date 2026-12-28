@@ -353,121 +353,33 @@
 
           <!-- GUARDAR REVISIÓN -->
           
-  // GUARDAR REVISIÓN EN SUPABASE
+<!-- GUARDAR REVISIÓN -->
 
-  
+<div class="save-section">
 
-  // CARGAR HISTORIAL DE REVISIONES
+  <button
+    type="button"
+    id="save-inspection-btn"
+    class="primary full"
+  >
+    Guardar revisión
+  </button>
 
-  async function loadInspectionHistory(hiveId) {
-    const history = $("inspection-history");
+  <p id="save-message" class="message" role="status"></p>
 
-    if (!hiveId) {
-      history.textContent = "Selecciona una colmena para consultar sus revisiones.";
-      return;
-    }
+</div>
 
-    history.textContent = "Cargando revisiones...";
+<!-- HISTORIAL -->
 
-    const { data, error } = await supabaseClient
-      .from("inspections")
-      .select("*")
-      .eq("hive_id", hiveId)
-      .eq("user_id", currentUser.id)
-      .order("created_at", { ascending: false });
+<div class="history-section">
 
-    if (error) {
-      console.error("Error cargando historial:", error);
-      history.textContent = "No se ha podido cargar el historial: " + error.message;
-      return;
-    }
+  <h3>Historial de esta colmena</h3>
 
-    history.replaceChildren();
+  <div id="inspection-history">
+    Selecciona una colmena para consultar sus revisiones.
+  </div>
 
-    if (!data || data.length === 0) {
-      history.textContent = "Todavía no hay revisiones guardadas para esta colmena.";
-      return;
-    }
-
-    data.forEach((inspection, index) => {
-      const item = document.createElement("div");
-      item.className = "history-item";
-
-      const date = document.createElement("strong");
-      date.textContent = new Date(inspection.created_at).toLocaleString("es-ES");
-
-      const details = document.createElement("p");
-      details.textContent = [
-        inspection.general_condition,
-        inspection.notes
-      ].filter(Boolean).join(" · ") || "Revisión sin observaciones generales.";
-
-      item.appendChild(date);
-      item.appendChild(details);
-      history.appendChild(item);
-    });
-  }
-
-  // GUARDAR UNA NUEVA REVISIÓN
-
-  async function saveInspection() {
-    const button = $("save-inspection-btn");
-    const status = $("save-message");
-
-    if (!supabaseClient || !currentUser) {
-      status.textContent = "No hay una sesión activa. Inicia sesión de nuevo.";
-      return;
-    }
-
-    const hiveId = $("hive-select").value;
-
-    if (!hiveId) {
-      status.textContent = "Selecciona primero la colmena que quieres revisar.";
-      return;
-    }
-
-    button.disabled = true;
-    button.textContent = "Guardando...";
-    status.textContent = "";
-
-    try {
-      const inspectionData = getInspectionData();
-
-      const { data, error } = await supabaseClient
-        .from("inspections")
-        .insert(inspectionData)
-        .select()
-        .single();
-
-      if (error) {
-        throw error;
-      }
-
-      status.textContent = "¡Revisión guardada correctamente!";
-      status.classList.remove("error");
-
-      await loadInspectionHistory(hiveId);
-
-      console.log("Revisión guardada:", data);
-
-    } catch (error) {
-      console.error("Error guardando revisión:", error);
-
-      status.textContent =
-        "No se ha podido guardar la revisión: " +
-        (error.message || "Error desconocido");
-
-      status.classList.add("error");
-
-    } finally {
-      button.disabled = false;
-      button.textContent = "Guardar revisión";
-    }
-  }
-
-  // CONECTAR EL BOTÓN DE GUARDADO
-
-  $("save-inspection-btn").addEventListener("click", saveInspection);
+</div>
 
 
           <!-- HISTORIAL -->
