@@ -567,7 +567,68 @@ const fieldNames = [
 
   // CONECTAR EL BOTÓN UNA SOLA VEZ
   $("interpret-btn").addEventListener("click", interpretTranscript);
+// CARGAR HISTORIAL DE REVISIONES
 
+async function loadInspectionHistory(hiveId) {
+
+  const history = $("inspection-history");
+
+  if (!history) return;
+
+  if (!hiveId) {
+    history.textContent =
+      "Selecciona una colmena para consultar sus revisiones.";
+    return;
+  }
+
+  history.textContent = "Cargando revisiones...";
+
+  const { data, error } = await supabaseClient
+    .from("inspections")
+    .select("*")
+    .eq("hive_id", hiveId)
+    .eq("user_id", currentUser.id)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("Error cargando historial:", error);
+    history.textContent =
+      "No se ha podido cargar el historial: " + error.message;
+    return;
+  }
+
+  history.replaceChildren();
+
+  if (!data || data.length === 0) {
+    history.textContent =
+      "Todavía no hay revisiones guardadas para esta colmena.";
+    return;
+  }
+
+  data.forEach(inspection => {
+
+    const item = document.createElement("div");
+    item.className = "history-item";
+
+    const date = document.createElement("strong");
+    date.textContent = new Date(
+      inspection.created_at
+    ).toLocaleString("es-ES");
+
+    const details = document.createElement("p");
+
+    details.textContent = [
+      inspection.general_condition,
+      inspection.notes
+    ].filter(Boolean).join(" · ") ||
+      "Revisión sin observaciones generales.";
+
+    item.appendChild(date);
+    item.appendChild(details);
+    history.appendChild(item);
+
+  });
+}
   // GUARDAR REVISIÓN EN SUPABASE
 
 function getInspectionData() {
