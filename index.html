@@ -352,15 +352,164 @@
 
 
           <!-- GUARDAR REVISIÓN -->
-          <button
-            type="button"
-            id="save-inspection-btn"
-            class="primary-btn"
-          >
-            Guardar revisión
-          </button>
+          
+  // GUARDAR REVISIÓN EN SUPABASE
 
-          <p id="save-message" class="message"></p>
+  function getInspectionData() {
+    const booleanValue = id => {
+      const value = $(id).value;
+      return value === "" ? null : value === "true";
+    };
+
+    const textValue = id => {
+      return $(id).value.trim() || null;
+    };
+
+    return {
+      user_id: currentUser.id,
+      hive_id: $("hive-select").value,
+
+      queen_seen: booleanValue("queen_seen"),
+      queen_painted: booleanValue("queen_painted"),
+      queen_paint_color: textValue("queen_paint_color"),
+      queen_new: booleanValue("queen_new"),
+      queen_replaced: booleanValue("queen_replaced"),
+      queen_previous_paint_color: textValue("queen_previous_paint_color"),
+      queen_origin: textValue("queen_origin"),
+
+      eggs: textValue("eggs"),
+      brood: textValue("brood"),
+      eggs_age: textValue("eggs_age"),
+      honey: textValue("honey"),
+      pollen: textValue("pollen"),
+      varroa: textValue("varroa"),
+      free_space: textValue("free_space"),
+
+      feeding_done: booleanValue("feeding_done"),
+      feed_type: textValue("feed_type"),
+      general_condition: textValue("general_condition"),
+      notes: textValue("notes"),
+
+      custom_values: {
+        levels: currentLevels || {},
+        quantities: currentQuantities || {},
+        transcript: $("transcript").value.trim() || null,
+        source: "groq-ai"
+      }
+    };
+  }
+
+  // CARGAR HISTORIAL DE REVISIONES
+
+  async function loadInspectionHistory(hiveId) {
+    const history = $("inspection-history");
+
+    if (!hiveId) {
+      history.textContent = "Selecciona una colmena para consultar sus revisiones.";
+      return;
+    }
+
+    history.textContent = "Cargando revisiones...";
+
+    const { data, error } = await supabaseClient
+      .from("inspections")
+      .select("*")
+      .eq("hive_id", hiveId)
+      .eq("user_id", currentUser.id)
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("Error cargando historial:", error);
+      history.textContent = "No se ha podido cargar el historial: " + error.message;
+      return;
+    }
+
+    history.replaceChildren();
+
+    if (!data || data.length === 0) {
+      history.textContent = "Todavía no hay revisiones guardadas para esta colmena.";
+      return;
+    }
+
+    data.forEach((inspection, index) => {
+      const item = document.createElement("div");
+      item.className = "history-item";
+
+      const date = document.createElement("strong");
+      date.textContent = new Date(inspection.created_at).toLocaleString("es-ES");
+
+      const details = document.createElement("p");
+      details.textContent = [
+        inspection.general_condition,
+        inspection.notes
+      ].filter(Boolean).join(" · ") || "Revisión sin observaciones generales.";
+
+      item.appendChild(date);
+      item.appendChild(details);
+      history.appendChild(item);
+    });
+  }
+
+  // GUARDAR UNA NUEVA REVISIÓN
+
+  async function saveInspection() {
+    const button = $("save-inspection-btn");
+    const status = $("save-message");
+
+    if (!supabaseClient || !currentUser) {
+      status.textContent = "No hay una sesión activa. Inicia sesión de nuevo.";
+      return;
+    }
+
+    const hiveId = $("hive-select").value;
+
+    if (!hiveId) {
+      status.textContent = "Selecciona primero la colmena que quieres revisar.";
+      return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Guardando...";
+    status.textContent = "";
+
+    try {
+      const inspectionData = getInspectionData();
+
+      const { data, error } = await supabaseClient
+        .from("inspections")
+        .insert(inspectionData)
+        .select()
+        .single();
+
+      if (error) {
+        throw error;
+      }
+
+      status.textContent = "¡Revisión guardada correctamente!";
+      status.classList.remove("error");
+
+      await loadInspectionHistory(hiveId);
+
+      console.log("Revisión guardada:", data);
+
+    } catch (error) {
+      console.error("Error guardando revisión:", error);
+
+      status.textContent =
+        "No se ha podido guardar la revisión: " +
+        (error.message || "Error desconocido");
+
+      status.classList.add("error");
+
+    } finally {
+      button.disabled = false;
+      button.textContent = "Guardar revisión";
+    }
+  }
+
+  // CONECTAR EL BOTÓN DE GUARDADO
+
+  $("save-inspection-btn").addEventListener("click", saveInspection);
 
 
           <!-- HISTORIAL -->
