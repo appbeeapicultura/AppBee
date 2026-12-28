@@ -579,6 +579,92 @@ function getInspectionData() {
   const textValue = id => {
     return $(id).value.trim() || null;
   };
+  
+  // GUARDAR REVISIÓN EN SUPABASE
+  async function saveInspection() {
+    const button = $("save-inspection-btn");
+    const status = $("save-message");
+
+    try {
+      if (!supabaseClient) {
+        throw new Error("No hay conexión con Supabase.");
+      }
+
+      if (!currentUser) {
+        throw new Error("No hay una sesión iniciada.");
+      }
+
+      const hiveId = $("hive-select")?.value;
+
+      if (!hiveId) {
+        throw new Error("Selecciona primero una colmena.");
+      }
+
+      if (button) button.disabled = true;
+
+      message(status, "Guardando revisión…");
+
+      const inspectionData = getInspectionData();
+
+      // Comprobar que se envían los datos de la colmena correcta
+      if (!inspectionData.hive_id) {
+        throw new Error("No se ha identificado la colmena.");
+      }
+
+      const { data, error } = await supabaseClient
+        .from("inspections")
+        .insert([inspectionData])
+        .select();
+
+      if (error) {
+        console.error("Error de Supabase:", error);
+        throw new Error(error.message);
+      }
+
+      if (!data || data.length === 0) {
+        throw new Error("Supabase no ha confirmado la creación de la revisión.");
+      }
+
+      message(
+        status,
+        "¡Revisión guardada correctamente! 🐝"
+      );
+
+      console.log("Revisión guardada:", data[0]);
+
+      // Actualizar historial
+      await loadInspectionHistory(hiveId);
+
+      // Conservar los datos de la revisión en la sesión
+      transcriptByHive.set(hiveId, $("transcript").value);
+      formValuesByHive.set(hiveId, {
+        values: Object.fromEntries(
+          fieldNames.map(field => [field, $(field)?.value ?? ""])
+        ),
+        levels: { ...currentLevels },
+        quantities: { ...currentQuantities }
+      });
+
+    } catch (error) {
+      console.error("Error al guardar revisión:", error);
+
+      message(
+        status,
+        "No se ha podido guardar la revisión: " + error.message,
+        true
+      );
+
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+
+  // Conectar el botón de guardar
+  $("save-inspection-btn")?.addEventListener(
+    "click",
+    saveInspection
+  );
+
 
   return {
     user_id: currentUser.id,
