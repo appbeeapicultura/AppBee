@@ -355,49 +355,7 @@
           
   // GUARDAR REVISIÓN EN SUPABASE
 
-  function getInspectionData() {
-    const booleanValue = id => {
-      const value = $(id).value;
-      return value === "" ? null : value === "true";
-    };
-
-    const textValue = id => {
-      return $(id).value.trim() || null;
-    };
-
-    return {
-      user_id: currentUser.id,
-      hive_id: $("hive-select").value,
-
-      queen_seen: booleanValue("queen_seen"),
-      queen_painted: booleanValue("queen_painted"),
-      queen_paint_color: textValue("queen_paint_color"),
-      queen_new: booleanValue("queen_new"),
-      queen_replaced: booleanValue("queen_replaced"),
-      queen_previous_paint_color: textValue("queen_previous_paint_color"),
-      queen_origin: textValue("queen_origin"),
-
-      eggs: textValue("eggs"),
-      brood: textValue("brood"),
-      eggs_age: textValue("eggs_age"),
-      honey: textValue("honey"),
-      pollen: textValue("pollen"),
-      varroa: textValue("varroa"),
-      free_space: textValue("free_space"),
-
-      feeding_done: booleanValue("feeding_done"),
-      feed_type: textValue("feed_type"),
-      general_condition: textValue("general_condition"),
-      notes: textValue("notes"),
-
-      custom_values: {
-        levels: currentLevels || {},
-        quantities: currentQuantities || {},
-        transcript: $("transcript").value.trim() || null,
-        source: "groq-ai"
-      }
-    };
-  }
+  
 
   // CARGAR HISTORIAL DE REVISIONES
 
